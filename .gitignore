@@ -1,0 +1,38 @@
+# Optional local upstream MyGo checkout (read-only reference)
+mygo/
+
+# Local screenshots and agent workspace files
+.screenshots/
+.trae/
+
+# MyGo / Go build and test outputs
+/build/
+/dist/
+/bin/
+/.mygo/
+mygo_windows_*.syso
+*.exe
+*.test
+*.out
+*.a
+*.dll
+*.so
+*.dylib
+coverage.*
+*.prof
+*.pprof
+
+# Go workspace files of a local multi-module setup
+go.work
+go.work.sum
+
+# Golden image failure diffs (github.com/egoist/mygo/ui/golden)
+*.got.png
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

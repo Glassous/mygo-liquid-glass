@@ -1,0 +1,11 @@
+mygo-liquid-glass
+https://github.com/Glassous/mygo-liquid-glass
+Copyright 2026 Glassous
+
+This product includes software derived from AndroidLiquidGlass
+(https://github.com/Kyant0/AndroidLiquidGlass), Copyright 2025 Kyant,
+licensed under the Apache License, Version 2.0.
+
+The backdrop, refraction, dispersion, highlight and shadow shader math,
+and the composition of the materials, are ports of that project to Go and
+MyGo's shader language.

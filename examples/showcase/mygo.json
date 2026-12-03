@@ -1,0 +1,12 @@
+{
+  "name": "Liquid Glass Lab",
+  "slug": "liquid-glass-lab",
+  "identifier": "com.glassous.liquidglasslab",
+  "version": "0.1.0",
+  "copyright": "© 2026 Glassous",
+  "license": "Apache-2.0",
+  "out": "dist",
+  "android": {
+    "minSdk": 26
+  }
+}

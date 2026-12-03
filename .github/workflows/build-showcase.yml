@@ -124,6 +124,12 @@ jobs:
     steps:
       - name: Write the run summary
         run: |
+          set -eu
+          WINDOWS_URL="${{ needs.windows.outputs.artifact_url }}"
+          ANDROID_URL="${{ needs.android.outputs.artifact_url }}"
+          RUN_ARTIFACTS="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts"
+          [ -n "$WINDOWS_URL" ] || WINDOWS_URL="$RUN_ARTIFACTS"
+          [ -n "$ANDROID_URL" ] || ANDROID_URL="$RUN_ARTIFACTS"
           {
             echo "## Liquid Glass Lab ${APP_VERSION}"
             echo
@@ -132,17 +138,22 @@ jobs:
             echo "| Platform | Download |"
             echo "| --- | --- |"
             if [ "${{ needs.windows.result }}" = "success" ]; then
-              echo "| Windows (x64 + ARM64) | [LiquidGlassLab-${APP_VERSION}-windows.zip](${{ needs.windows.outputs.artifact_url }}) |"
+              echo "| Windows (x64 + ARM64) | [LiquidGlassLab-${APP_VERSION}-windows.zip]($WINDOWS_URL) |"
             else
               echo "| Windows (x64 + ARM64) | Build did not finish |"
             fi
             if [ "${{ needs.android.result }}" = "success" ]; then
-              echo "| Android (APK + AAB) | [LiquidGlassLab-${APP_VERSION}-android.zip](${{ needs.android.outputs.artifact_url }}) |"
+              echo "| Android (APK + AAB) | [LiquidGlassLab-${APP_VERSION}-android.zip]($ANDROID_URL) |"
             else
               echo "| Android (APK + AAB) | Build did not finish |"
             fi
             echo
+            echo "**Direct download links**"
+            echo
+            echo "- Windows (x64 + ARM64): $WINDOWS_URL"
+            echo "- Android (APK + AAB): $ANDROID_URL"
+            echo
             echo "Artifacts expire after 30 days. The Windows builds are unsigned; the Android APK uses the debug key unless a release keystore is configured."
             echo
-            echo "[All artifacts of this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts)."
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "[All artifacts of this run]($RUN_ARTIFACTS)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

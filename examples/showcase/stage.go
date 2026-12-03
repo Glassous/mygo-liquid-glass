@@ -105,9 +105,9 @@ func (a *app) sceneBitmap() *ui.Bitmap {
 
 func (a *app) stageCaption(c *ui.Context) {
 	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
-		ui.Text(c, "LIVE GLASS STAGE").FontSize(10).Bold().TextColor(whiteFaint)
+		ui.Text(c, a.s().liveStage).FontSize(10).Bold().TextColor(whiteFaint)
 		ui.Box(c).Grow(1)
-		ui.Text(c, "Drag the glass orb").FontSize(11).TextColor(whiteFaint)
+		ui.Text(c, a.s().dragOrb).FontSize(11).TextColor(whiteFaint)
 	})
 }
 
@@ -120,9 +120,8 @@ func (a *app) heroCard(c *ui.Context) {
 	ui.Column(c).FillWidth().MinHeight(104).Radius(24).Padding(16, 18).Gap(4).
 		Material(g).
 		Children(func() {
-			ui.Text(c, "Refraction, live").FontSize(21).Bold().TextColor(white)
-			ui.Text(c, "The wallpaper behind this panel is blurred, bent at the rim, tinted and lit by a hairline highlight. Press the card for the interactive glow, and drag the orb across the scene.").
-				FontSize(12).TextColor(whiteSoft)
+			ui.Text(c, a.s().heroTitle).FontSize(21).Bold().TextColor(white)
+			ui.Text(c, a.s().heroBody).FontSize(12).TextColor(whiteSoft)
 		})
 }
 
@@ -132,8 +131,8 @@ func (a *app) canvasTile(c *ui.Context) {
 	ui.Column(c).Size(148, 92).Radius(22).Padding(10).Justify(ui.End).Gap(1).
 		Material(g).
 		Children(func() {
-			ui.Text(c, "Canvas").FontSize(13).Bold().TextColor(white)
-			ui.Text(c, "app-painted backdrop").FontSize(9).TextColor(whiteFaint)
+			ui.Text(c, a.s().canvas).FontSize(13).Bold().TextColor(white)
+			ui.Text(c, a.s().canvasSub).FontSize(9).TextColor(whiteFaint)
 		})
 }
 
@@ -173,23 +172,24 @@ func (a *app) emptyTile(c *ui.Context) {
 	ui.Column(c).Size(148, 92).Radius(22).Padding(10).Justify(ui.End).Gap(1).
 		Material(g).
 		Children(func() {
-			ui.Text(c, "Empty").FontSize(13).Bold().TextColor(white)
-			ui.Text(c, "tint and rim only").FontSize(9).TextColor(whiteFaint)
+			ui.Text(c, a.s().empty).FontSize(13).Bold().TextColor(white)
+			ui.Text(c, a.s().emptySub).FontSize(9).TextColor(whiteFaint)
 		})
 }
 
 func (a *app) buttonsRow(c *ui.Context) {
 	fx := a.params.effects()
 	shadow := liquidglass.Shadow{Radius: 12, OffsetY: 4, Color: ui.RGBA(0, 0, 0, 0.18), Alpha: 1}
+	s := a.s()
 	ui.Row(c).FillWidth().Wrap().Gap(10).Children(func() {
-		liquidglass.Button(c, "Cancel", liquidglass.ButtonOptions{
+		liquidglass.Button(c, s.cancel, liquidglass.ButtonOptions{
 			TextColor: whiteStrong,
 			Tint:      a.params.tint(),
 			Surface:   a.params.surface(),
 			Effects:   &fx,
 			Shadow:    &shadow,
 		})
-		liquidglass.Button(c, "Open", liquidglass.ButtonOptions{
+		liquidglass.Button(c, s.open, liquidglass.ButtonOptions{
 			TextColor:   white,
 			Tint:        ui.RGBA(0, 122, 255, 0.42),
 			Surface:     ui.RGBA(255, 255, 255, 0.14),
@@ -197,13 +197,13 @@ func (a *app) buttonsRow(c *ui.Context) {
 			Effects:     &fx,
 			Shadow:      &shadow,
 		})
-		liquidglass.Button(c, "Clear", liquidglass.ButtonOptions{
+		liquidglass.Button(c, s.clear, liquidglass.ButtonOptions{
 			TextColor: whiteStrong,
 			Clear:     true,
 			Effects:   &fx,
 			Shadow:    &shadow,
 		})
-		liquidglass.Button(c, "Disabled", liquidglass.ButtonOptions{
+		liquidglass.Button(c, s.disabled, liquidglass.ButtonOptions{
 			TextColor: whiteFaint,
 			Disabled:  true,
 			Clear:     true,
@@ -214,18 +214,19 @@ func (a *app) buttonsRow(c *ui.Context) {
 }
 
 func (a *app) inputsRow(c *ui.Context, th *md3e.Theme) {
+	s := a.s()
 	ui.Row(c).FillWidth().Wrap().Gap(22).AlignItems(ui.End).Children(func() {
 		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, "Notifications").FontSize(11).Bold().TextColor(whiteFaint)
+			ui.Text(c, s.notifications).FontSize(11).Bold().TextColor(whiteFaint)
 			liquidglass.Toggle(c, &a.notifications, liquidglass.ToggleOptions{
-				Label:  "Notifications",
+				Label:  s.notifications,
 				Accent: th.Colors.Primary,
 			})
 		})
 		ui.Column(c).Gap(2).Children(func() {
-			ui.Text(c, "Volume").FontSize(11).Bold().TextColor(whiteFaint)
+			ui.Text(c, s.volume).FontSize(11).Bold().TextColor(whiteFaint)
 			liquidglass.Slider(c, &a.volume, liquidglass.SliderOptions{
-				Label:  "Volume",
+				Label:  s.volume,
 				Min:    0,
 				Max:    100,
 				Step:   1,
@@ -237,9 +238,10 @@ func (a *app) inputsRow(c *ui.Context, th *md3e.Theme) {
 }
 
 func (a *app) glassTabs(c *ui.Context, th *md3e.Theme) {
+	s := a.s()
 	liquidglass.BottomTabs(c, &a.tab,
-		[]string{"Home", "Search", "Library", "Profile"},
-		liquidglass.BottomTabsOptions{Label: "Sections", Accent: th.Colors.Primary},
+		s.tabs,
+		liquidglass.BottomTabsOptions{Label: s.sections, Accent: th.Colors.Primary},
 	)
 }
 
@@ -265,7 +267,7 @@ func (a *app) dragOrb(c *ui.Context) {
 			ui.Box(c).Size(24, 24).Draw(func(p *ui.Painter, r ui.Rect) {
 				symbols.DragIndicator.Draw(p, r, ui.RGBA(255, 255, 255, 0.82))
 			})
-			ui.Text(c, "DRAG").FontSize(10).Bold().TextColor(ui.RGBA(255, 255, 255, 0.82))
+			ui.Text(c, a.s().drag).FontSize(10).Bold().TextColor(ui.RGBA(255, 255, 255, 0.82))
 		})
 	})
 }

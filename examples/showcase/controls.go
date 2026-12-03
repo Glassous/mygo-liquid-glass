@@ -34,7 +34,6 @@ type params struct {
 }
 
 type preset struct {
-	name         string
 	blur         float64
 	lensHeight   float64
 	lensAmount   float64
@@ -47,13 +46,13 @@ type preset struct {
 
 // presets 是四个参考强度，全部可以继续用滑杆微调。
 var presets = []preset{
-	{"Reference", 2, 12, 24, 0.06, 0.18, 0.90, false, false},
-	{"Soft", 6, 18, 18, 0.04, 0.24, 0.70, false, false},
-	{"Bold", 1, 24, 46, 0.08, 0.12, 1.00, false, true},
-	{"Vivid", 10, 30, 60, 0.10, 0.08, 1.00, true, true},
+	{2, 12, 24, 0.06, 0.18, 0.90, false, false},
+	{6, 18, 18, 0.04, 0.24, 0.70, false, false},
+	{1, 24, 46, 0.08, 0.12, 1.00, false, true},
+	{10, 30, 60, 0.10, 0.08, 1.00, true, true},
 }
 
-var rimStyleNames = []string{"Default", "Ambient", "Plain", "None"}
+const rimStyleCount = 4
 
 func referenceParams() params {
 	p := presets[0]
@@ -106,7 +105,7 @@ func (p params) effects() liquidglass.Effects {
 
 func (p params) highlight() liquidglass.Highlight {
 	h := liquidglass.DefaultHighlight()
-	style := min(max(p.rimStyle, 0), len(rimStyleNames)-1)
+	style := min(max(p.rimStyle, 0), rimStyleCount-1)
 	h.Style = liquidglass.HighlightStyle(style)
 	h.Alpha = float32(clampF64(p.rimAlpha, 0, 1))
 	h.Color = ui.RGBA(255, 255, 255, 0.55)
@@ -138,76 +137,77 @@ func (a *app) controls(c *ui.Context, th *md3e.Theme, scroll bool) {
 
 func (a *app) controlsCard(c *ui.Context, th *md3e.Theme) ui.Element {
 	cs := th.Colors
+	s := a.s()
 	return md3e.Card(c, func() {
 		ui.Column(c).FillWidth().Gap(14).Children(func() {
 			ui.Column(c).FillWidth().Gap(2).Children(func() {
-				md3e.Text(c, "Glass controls", tokens.TitleLarge, true)
-				md3e.BodyText(c, "Tune the reference pipeline, then copy the values as Go code.", md3e.TextOptions{
+				md3e.Text(c, s.controlsTitle, tokens.TitleLarge, true)
+				md3e.BodyText(c, s.controlsSubtitle, md3e.TextOptions{
 					Color: cs.OnSurfaceVariant,
 				})
 			})
 
 			items := make([]md3e.TabItem, len(presets))
-			for i, p := range presets {
-				items[i] = md3e.TabItem{Label: p.name}
+			for i := range presets {
+				items[i] = md3e.TabItem{Label: s.presetNames[i]}
 			}
 			md3e.SegmentedTabs(c.Key("glass-presets"), items, md3e.PillTabsOptions{
 				Selected:  &a.params.preset,
 				Changed:   a.applyPreset,
 				FullWidth: true,
-				Label:     "Glass presets",
+				Label:     s.presetsLabel,
 			}).FillWidth()
 
-			a.sliderRow(c, th, "glass-intensity", "Intensity", &a.params.intensity, 0.25, 2, func(v float64) string {
+			a.sliderRow(c, th, "glass-intensity", s.intensity, &a.params.intensity, 0.25, 2, func(v float64) string {
 				return fmt.Sprintf("%.2fx", v)
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "EFFECTS")
-			a.sliderRow(c, th, "glass-blur", "Blur", &a.params.blur, 0, 24, func(v float64) string {
+			a.sectionLabel(c, th, s.effects)
+			a.sliderRow(c, th, "glass-blur", s.blur, &a.params.blur, 0, 24, func(v float64) string {
 				return fmt.Sprintf("%.1f dp", v)
 			})
-			a.sliderRow(c, th, "glass-lens-height", "Lens reach", &a.params.lensHeight, 0, 40, func(v float64) string {
+			a.sliderRow(c, th, "glass-lens-height", s.lensReach, &a.params.lensHeight, 0, 40, func(v float64) string {
 				return fmt.Sprintf("%.0f dp", v)
 			})
-			a.sliderRow(c, th, "glass-lens-amount", "Lens bend", &a.params.lensAmount, 0, 72, func(v float64) string {
+			a.sliderRow(c, th, "glass-lens-amount", s.lensBend, &a.params.lensAmount, 0, 72, func(v float64) string {
 				return fmt.Sprintf("%.0f dp", v)
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "SURFACE")
-			a.sliderRow(c, th, "glass-tint", "Tint", &a.params.tintAlpha, 0, 0.4, func(v float64) string {
+			a.sectionLabel(c, th, s.surface)
+			a.sliderRow(c, th, "glass-tint", s.tint, &a.params.tintAlpha, 0, 0.4, func(v float64) string {
 				return fmt.Sprintf("%.0f%%", v*100)
 			})
-			a.sliderRow(c, th, "glass-surface", "Frost", &a.params.surfaceAlpha, 0, 0.8, func(v float64) string {
+			a.sliderRow(c, th, "glass-surface", s.frost, &a.params.surfaceAlpha, 0, 0.8, func(v float64) string {
 				return fmt.Sprintf("%.0f%%", v*100)
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "RIM LIGHT")
-			rimItems := make([]md3e.TabItem, len(rimStyleNames))
-			for i, name := range rimStyleNames {
+			a.sectionLabel(c, th, s.rimLight)
+			rimItems := make([]md3e.TabItem, len(s.rimNames))
+			for i, name := range s.rimNames {
 				rimItems[i] = md3e.TabItem{Label: name}
 			}
 			md3e.SegmentedTabs(c.Key("glass-rim-style"), rimItems, md3e.PillTabsOptions{
 				Selected:  &a.params.rimStyle,
 				FullWidth: true,
-				Label:     "Rim highlight style",
+				Label:     s.rimStyleLabel,
 			}).FillWidth()
-			a.sliderRow(c, th, "glass-rim-alpha", "Highlight", &a.params.rimAlpha, 0, 1, func(v float64) string {
+			a.sliderRow(c, th, "glass-rim-alpha", s.highlight, &a.params.rimAlpha, 0, 1, func(v float64) string {
 				return fmt.Sprintf("%.0f%%", v*100)
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "LENS OPTIONS")
+			a.sectionLabel(c, th, s.lensOptions)
 			ui.Row(c).FillWidth().Wrap().Gap(8).Children(func() {
-				md3e.Switch(c.Key("glass-depth"), &a.params.depth, md3e.SwitchOptions{Label: "Depth"})
-				md3e.Switch(c.Key("glass-chromatic"), &a.params.chromatic, md3e.SwitchOptions{Label: "Dispersion"})
-				md3e.Switch(c.Key("glass-interactive"), &a.params.interactive, md3e.SwitchOptions{Label: "Glow"})
+				md3e.Switch(c.Key("glass-depth"), &a.params.depth, md3e.SwitchOptions{Label: s.depth})
+				md3e.Switch(c.Key("glass-chromatic"), &a.params.chromatic, md3e.SwitchOptions{Label: s.dispersion})
+				md3e.Switch(c.Key("glass-interactive"), &a.params.interactive, md3e.SwitchOptions{Label: s.glow})
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "BACKDROP")
+			a.sectionLabel(c, th, s.backdrop)
 			ui.Row(c).FillWidth().Wrap().Gap(8).Children(func() {
 				for i, sc := range a.scenes {
 					i, sc := i, sc
@@ -231,30 +231,30 @@ func (a *app) controlsCard(c *ui.Context, th *md3e.Theme) ui.Element {
 					md3e.Image(c.Key(fmt.Sprintf("glass-scene-%d", i)), sc.bmp, opts)
 				}
 				if len(a.scenes) == 0 {
-					md3e.BodyText(c, "No backdrop images loaded.", md3e.TextOptions{Color: cs.Error})
+					md3e.BodyText(c, s.noBackdrops, md3e.TextOptions{Color: cs.Error})
 				}
 			})
 
 			md3e.Divider(c)
-			a.sectionLabel(c, th, "EXPORT")
-			copyBtn := md3e.Button(c.Key("glass-copy"), "Copy Go snippet", md3e.ButtonOptions{
+			a.sectionLabel(c, th, s.export)
+			copyBtn := md3e.Button(c.Key("glass-copy"), s.copySnippet, md3e.ButtonOptions{
 				Variant:     md3e.ButtonFilled,
 				Size:        tokens.SizeS,
 				LeadingIcon: symbols.ContentCopy.Draw,
 			}).FillWidth()
 			if copyBtn.Clicked() {
-				a.copySnippet(c, a.params.snippet(), "Current glass parameters copied")
+				a.copySnippet(c, a.params.snippet(), s.copiedCurrent)
 			}
 			ui.Row(c).FillWidth().Wrap().Gap(8).Children(func() {
-				refBtn := md3e.Button(c.Key("glass-copy-reference"), "Copy reference", md3e.ButtonOptions{
+				refBtn := md3e.Button(c.Key("glass-copy-reference"), s.copyReference, md3e.ButtonOptions{
 					Variant:     md3e.ButtonTonal,
 					Size:        tokens.SizeS,
 					LeadingIcon: symbols.ContentCopy.Draw,
 				})
 				if refBtn.Clicked() {
-					a.copySnippet(c, referenceParams().snippet(), "Reference parameters copied")
+					a.copySnippet(c, referenceParams().snippet(), s.copiedReference)
 				}
-				resetBtn := md3e.Button(c.Key("glass-reset"), "Reset", md3e.ButtonOptions{
+				resetBtn := md3e.Button(c.Key("glass-reset"), s.reset, md3e.ButtonOptions{
 					Variant:     md3e.ButtonText,
 					Size:        tokens.SizeS,
 					LeadingIcon: symbols.Refresh.Draw,
@@ -263,7 +263,7 @@ func (a *app) controlsCard(c *ui.Context, th *md3e.Theme) ui.Element {
 					a.resetAll()
 				}
 			})
-			md3e.BodyText(c, "The snippet is a ready-to-paste liquidglass.Glass; it uses ui.RGBA from github.com/egoist/mygo/ui.", md3e.TextOptions{
+			md3e.BodyText(c, s.snippetHint, md3e.TextOptions{
 				Role:     tokens.BodySmall,
 				Color:    cs.OnSurfaceVariant,
 				MaxLines: 3,
@@ -272,7 +272,7 @@ func (a *app) controlsCard(c *ui.Context, th *md3e.Theme) ui.Element {
 	}, md3e.CardOptions{
 		Variant: md3e.CardOutlined,
 		Padding: 18,
-		Label:   "Glass controls",
+		Label:   s.controlsTitle,
 	})
 }
 
@@ -321,7 +321,7 @@ func (a *app) resetAll() {
 func (p params) snippet() string {
 	fx := p.effects()
 	style := "liquidglass.NoHighlight"
-	switch min(max(p.rimStyle, 0), len(rimStyleNames)-1) {
+	switch min(max(p.rimStyle, 0), rimStyleCount-1) {
 	case 0:
 		style = "liquidglass.HighlightDefault"
 	case 1:

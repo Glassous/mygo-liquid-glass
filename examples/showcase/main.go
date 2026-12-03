@@ -48,10 +48,12 @@ type scene struct {
 
 type app struct {
 	dark bool
+	lang int
 	seed ui.Color
 
 	theme     *md3e.Theme
 	themeDark bool
+	win       *mygo.Window
 
 	snack *md3e.SnackbarState
 
@@ -73,6 +75,7 @@ type app struct {
 func newApp() *app {
 	a := &app{
 		dark:          true,
+		lang:          langEnglish,
 		seed:          seedColor,
 		snack:         &md3e.SnackbarState{},
 		params:        referenceParams(),
@@ -125,7 +128,7 @@ func (a *app) view(c *ui.Context) {
 	th := a.currentTheme()
 	md3e.ThemeScope(c, th, func() {
 		cs := th.Colors
-		ui.Column(c).Fill().Background(cs.Surface).Children(func() {
+		ui.Column(c).Fill().Background(cs.Surface).Lang(a.langTag()).Children(func() {
 			a.header(c, th)
 			md3e.Divider(c)
 			a.body(c, th)
@@ -136,6 +139,7 @@ func (a *app) view(c *ui.Context) {
 
 func (a *app) header(c *ui.Context, th *md3e.Theme) {
 	cs := th.Colors
+	s := a.s()
 	ui.Row(c).FillWidth().Padding(14, 20).Gap(12).Wrap().AlignItems(ui.Center).Children(func() {
 		md3e.Card(c, func() {
 			ui.Box(c).Size(22, 22).Draw(func(p *ui.Painter, r ui.Rect) {
@@ -149,13 +153,20 @@ func (a *app) header(c *ui.Context, th *md3e.Theme) {
 			Padding:        9,
 		})
 		ui.Column(c).Grow(1).MinWidth(220).Gap(1).Children(func() {
-			md3e.Text(c, "Liquid Glass Lab", tokens.HeadlineSmall, true)
-			md3e.BodyText(c, "Reference-accurate refraction, blur and rim light on MyGo.", md3e.TextOptions{
+			md3e.Text(c, s.appTitle, tokens.HeadlineSmall, true)
+			md3e.BodyText(c, s.subtitle, md3e.TextOptions{
 				Color: cs.OnSurfaceVariant,
 			})
 		})
+		md3e.SegmentedTabs(c.Key("language"),
+			[]md3e.TabItem{{Label: languageNames[0]}, {Label: languageNames[1]}},
+			md3e.PillTabsOptions{
+				Selected: &a.lang,
+				Changed:  a.changeLang,
+				Label:    s.language,
+			})
 		md3e.Switch(c.Key("dark-mode"), &a.dark, md3e.SwitchOptions{
-			Label:   "Dark",
+			Label:   s.dark,
 			OffIcon: symbols.LightMode.Draw,
 			OnIcon:  symbols.DarkMode.Draw,
 		})
@@ -194,8 +205,8 @@ func (a *app) body(c *ui.Context, th *md3e.Theme) {
 func main() {
 	a := newApp()
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
-			Title:     "Liquid Glass Lab",
+		a.win = mygo.NewWindow(mygo.WindowOptions{
+			Title:     a.s().windowTitle,
 			Width:     1240,
 			Height:    820,
 			MinWidth:  380,

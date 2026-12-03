@@ -58,46 +58,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  macos:
-    name: macOS (Apple Silicon)
-    runs-on: macos-14
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: examples/showcase
-    outputs:
-      artifact_url: ${{ steps.upload.outputs.artifact-url }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.27.3'
-          cache-dependency-path: |
-            go.sum
-            examples/showcase/go.sum
-
-      - name: Build
-        run: |
-          go mod download
-          go tool mygo build -platform darwin/arm64 -skip-dmg -sign "-" -o build-artifacts
-
-      - name: Package
-        run: |
-          set -eu
-          mkdir -p package/macos-arm64
-          ditto "build-artifacts/darwin-arm64/Liquid Glass Lab.app" "package/macos-arm64/Liquid Glass Lab.app"
-          cp ../../LICENSE ../../NOTICE package/macos-arm64/
-          ditto -c -k --keepParent package/macos-arm64 "LiquidGlassLab-${APP_VERSION}-macos-arm64.zip"
-
-      - uses: actions/upload-artifact@v4
-        id: upload
-        with:
-          name: LiquidGlassLab-${{ env.APP_VERSION }}-macos-arm64
-          path: examples/showcase/LiquidGlassLab-${{ env.APP_VERSION }}-macos-arm64.zip
-          if-no-files-found: error
-          retention-days: 30
-
   android:
     name: Android
     runs-on: ubuntu-latest
@@ -158,7 +118,7 @@ jobs:
 
   summary:
     name: Download links
-    needs: [windows, macos, android]
+    needs: [windows, android]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -176,18 +136,13 @@ jobs:
             else
               echo "| Windows (x64 + ARM64) | Build did not finish |"
             fi
-            if [ "${{ needs.macos.result }}" = "success" ]; then
-              echo "| macOS (Apple Silicon) | [LiquidGlassLab-${APP_VERSION}-macos-arm64.zip](${{ needs.macos.outputs.artifact_url }}) |"
-            else
-              echo "| macOS (Apple Silicon) | Build did not finish |"
-            fi
             if [ "${{ needs.android.result }}" = "success" ]; then
               echo "| Android (APK + AAB) | [LiquidGlassLab-${APP_VERSION}-android.zip](${{ needs.android.outputs.artifact_url }}) |"
             else
               echo "| Android (APK + AAB) | Build did not finish |"
             fi
             echo
-            echo "Artifacts expire after 30 days. The Windows builds are unsigned; the macOS app is ad-hoc signed; the Android APK uses the debug key unless a release keystore is configured. The macOS download contains a zip of the .app bundle so its permissions survive."
+            echo "Artifacts expire after 30 days. The Windows builds are unsigned; the Android APK uses the debug key unless a release keystore is configured."
             echo
             echo "[All artifacts of this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts)."
           } >> "$GITHUB_STEP_SUMMARY"
